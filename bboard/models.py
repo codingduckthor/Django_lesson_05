@@ -87,8 +87,8 @@ class Bb(models.Model):
 
     rubric = models.ForeignKey(
         'Rubric',
-        null=True,
-        blank=True,
+        null=False,
+        blank=False,
         on_delete=models.PROTECT,
         verbose_name='Рубрика',
     )
