@@ -1,20 +1,20 @@
 {% extends 'layout/base.html' %}
 
 {% block content %}
-
-    {% for bb in bbs %}
-        <div>
-            <h2>{{ bb.title }}</h2>
-            <p>{{ bb.content }}</p>
-            <p>
-                {% if bb.rubric %}
-                    <a href="{% url 'bboard:by_rubric' bb.rubric.pk %}">{{ bb.rubric.name }}</a>
-                {% else %}
-                    <span>Без рубрики</span>
-                {% endif %}
-            </p>
-            <p>{{ bb.published|date:"d.m.Y H:i:s" }}</p>
-        </div>
-    {% endfor %}
+    {% if bbs %}
+        {% for bb in bbs %}
+            <div>
+                <h2>
+                    №{{ forloop.counter }}.
+                    <a href="{% url 'bboard:detail' pk=bb.pk %}">{{ bb.title }}</a>
+                </h2>
+                <p>Описание: {{ bb.content }}</p>
+                <p>Цена: {{ bb.price }}</p>
+                <p>{{ bb.published|date:"d.m.Y H:i:s" }}</p>
+            </div>
+        {% endfor %}
+    {% else %}
+        <h2>Обьявлений нет</h2>
+    {% endif%}
 
 {% endblock %}

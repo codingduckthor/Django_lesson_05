@@ -1,6 +1,7 @@
 from django.core.exceptions import ValidationError
-
+from decimal import Decimal
 from django.db import models
+from django.db.models import Sum
 from django.core import validators
 
 def get_min_length():
@@ -12,6 +13,13 @@ def validate_even(val):
         raise ValidationError('Number %(value) is uneven',
                               code='odd',
                               params={'value': val}
+        )
+
+def validate_if_negative(value):
+    if value < Decimal('0'):
+        raise ValidationError(
+            'Price cannot be negative (your price: %(value)s)',
+            params={'value': value},
         )
 
 class MinMaxValueValidator:
@@ -37,6 +45,11 @@ class Rubric(models.Model):
 
     def __str__(self):
         return f'{self.name}'
+
+    def total_price(self):
+        return self.bb_set.aggregate(
+            total=Sum('price')
+        )['total'] or Decimal('0')
 
     class Meta:
         verbose_name='Рубрика',
@@ -77,7 +90,8 @@ class Bb(models.Model):
         null=True,
         blank=True,
         verbose_name='Price',
-        validators=[validate_even],
+        validators=[validate_even, validate_if_negative],
+
     )
     published = models.DateTimeField(
         auto_now_add=True,
