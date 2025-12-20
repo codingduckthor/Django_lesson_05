@@ -117,6 +117,16 @@ class Bb(models.Model):
 
     id_and_title.short_description = 'ID и название'
 
+    def title_and_price(self):
+        return f'{self.title} — {self.price}'
+
+    title_and_price.short_description = 'Название и цена'
+
+    def id_and_price(self):
+        return f'{self.id} — {self.price}'
+
+    id_and_price.short_description = 'ID и цена'
+
     def clean(self):
         errors = {}
         if not self.content:
