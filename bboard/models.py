@@ -15,6 +15,7 @@ def validate_even(val):
                               params={'value': val}
         )
 
+# Валидатор для отрицательных чисел в поле "цена"
 def validate_if_negative(value):
     if value < Decimal('0'):
         raise ValidationError(
@@ -46,6 +47,7 @@ class Rubric(models.Model):
     def __str__(self):
         return f'{self.name}'
 
+    #метод для вывода суммы товаров
     def total_price(self):
         return self.bb_set.aggregate(
             total=Sum('price')
@@ -75,7 +77,6 @@ class Bb(models.Model):
         max_length=50,
         verbose_name='Item',
         validators=[validators.RegexValidator(regex=r'^.{4,}$',),
-                    # validators.MinLengthValidator(get_min_length),
         ],
         error_messages={'invalid': 'Items name must be 4 symbols or more'}
     )
@@ -110,20 +111,11 @@ class Bb(models.Model):
     def __str__(self):
         return self.title
 
-    # def save(self, *args, **kwargs):
-    #     if self.is_model_correct():
-    #         super().save(*args, **kwargs)
-    #
-    # def delete(self, *args, **kwargs):
-    #     if self.need_to_delete():
-    #         super().delete(*args, **kwargs)
+    #метод для вывода id и названия товара
+    def id_and_title(self):
+        return f'{self.id}: {self.title}'
 
-    def title_and_price(self):
-        if self.price:
-            return f'{self.title} ({self.price})'
-        return f'{self.title}'
-
-    title_and_price.short_description = 'Название и цена'
+    id_and_title.short_description = 'ID и название'
 
     def clean(self):
         errors = {}
