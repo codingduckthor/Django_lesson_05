@@ -1,13 +1,8 @@
-from django.http import HttpResponseRedirect
-from django.shortcuts import render, get_object_or_404, get_list_or_404
+from django.shortcuts import render
 from django.urls import reverse_lazy, reverse
-from django.views import View
-from django.views.decorators.http import require_GET, require_POST, require_safe, require_http_methods
-from django.views.generic import CreateView, FormView, UpdateView, DeleteView
+from django.views.generic import CreateView, UpdateView, DeleteView
 from django.views.generic.list import ListView
 from django.views.generic.detail import DetailView
-from django.views.generic.base import TemplateView
-
 from bboard.forms import BbForm
 from bboard.models import Bb, Rubric
 
@@ -22,6 +17,21 @@ class IndexView(ListView):
         context['rubrics'] = Rubric.objects.all()
         return context
 
+# import django.core.paginator import Paginator
+#
+# def index(request):
+#     rubrics = Rubric.objects.all()
+#     bbs = Bb.objects.all()
+#
+#     paginator = Paginator(bbs, 3)
+#     if 'page' in request.GET:
+#         page_num = request.GET['page']
+#     else:
+#         page_num = 1
+#
+#     page = paginator.get_page(page_num)
+#
+#     context = {'bbs': page.objects_list, 'page': page, 'rubrics': rubrics}
 
 def by_rubric(request, rubric_id):
     bbs = Bb.objects.filter(rubric=rubric_id)
