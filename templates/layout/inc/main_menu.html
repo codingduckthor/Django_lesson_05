@@ -1,0 +1,9 @@
+<nav>
+    <a href="{% url 'bboard:index' %}">Home</a>
+    <a href="{% url 'bboard:add' %}">Add</a>
+
+    {% for rubric in rubrics %}
+        {# <a href="{{ rubric.pk }}/">{{ rubric.name }}</a> #}
+        <a href="{% url 'bboard:by_rubric' rubric.pk %}">{{ rubric.name }}</a>
+    {% endfor %}
+</nav>
