@@ -1,10 +1,13 @@
+from django.http import HttpResponseRedirect
 from django.shortcuts import render
 from django.urls import reverse_lazy, reverse
 from django.views.generic import CreateView, UpdateView, DeleteView
 from django.views.generic.list import ListView
 from django.views.generic.detail import DetailView
+
 from bboard.forms import BbForm
 from bboard.models import Bb, Rubric
+
 
 
 class IndexView(ListView):
@@ -16,6 +19,8 @@ class IndexView(ListView):
         context = super().get_context_data(**kwargs)
         context['rubrics'] = Rubric.objects.all()
         return context
+
+
 
 # import django.core.paginator import Paginator
 #
@@ -33,12 +38,15 @@ class IndexView(ListView):
 #
 #     context = {'bbs': page.objects_list, 'page': page, 'rubrics': rubrics}
 
+
+
 def by_rubric(request, rubric_id):
     bbs = Bb.objects.filter(rubric=rubric_id)
     rubrics = Rubric.objects.all()
     current_rubric = Rubric.objects.get(pk=rubric_id)
     context = {'bbs': bbs, 'rubrics': rubrics, 'current_rubric': current_rubric}
     return render(request, 'by_rubric.html', context)
+
 
 
 class BbCreateView(CreateView):
@@ -56,6 +64,7 @@ class BbCreateView(CreateView):
                        kwargs={'rubric_id': self.object.cleaned_data['rubric'].pk})
 
 
+
 class BbEditView(UpdateView):
     model = Bb
     form_class = BbForm
@@ -67,6 +76,26 @@ class BbEditView(UpdateView):
         return context
 
 
+
+def edit(request, pk):
+    bb = Bb.objects.get(pk=pk)
+    if request.method == 'POST':
+        bbf = BbForm(request.POST, instance=bb)
+        if bbf.is_valid():
+            if bbf.has_changed():
+                bbf.save()
+            return HttpResponseRedirect(reverse('bboard:by_rubric',
+                                                kwargs={'rubric_id': bbf.cleaned_data['rubric'].pk}))
+        else:
+            context = {'form': bbf}
+            return render(request, 'bboard/bb_form.html', context)
+    else:
+        bbf = BbForm(instance=bb)
+        context = {'form': bbf}
+        return render(request, 'bboard/bb_form.html', context)
+
+
+
 class BbDeleteView(DeleteView):
     model = Bb
     success_url = '/{rubric_id}'
@@ -75,6 +104,7 @@ class BbDeleteView(DeleteView):
         context = super().get_context_data(**kwargs)
         context['rubrics'] = Rubric.objects.all()
         return context
+
 
 
 class BbRubricBbsView(ListView):
@@ -91,6 +121,7 @@ class BbRubricBbsView(ListView):
         return context
 
 
+
 class BbDetailView(DetailView):
     model = Bb
     # template_name = 'bb_detail.html'
@@ -99,6 +130,7 @@ class BbDetailView(DetailView):
         context = super().get_context_data(**kwargs)
         context['rubrics'] = Rubric.objects.all()
         return context
+
 
 
 class BbAddView(CreateView):
@@ -115,6 +147,7 @@ class BbAddView(CreateView):
             'bboard:by_rubric',
             kwargs={'rubric_id': self.object.rubric.pk}
         )
+
 
 
 class BbDetailView(DetailView):
