@@ -1,5 +1,5 @@
 from django.http import HttpResponseRedirect
-from django.shortcuts import render
+from django.shortcuts import render, redirect
 from django.urls import reverse_lazy, reverse
 from django.views.generic import CreateView, UpdateView, DeleteView
 from django.views.generic.list import ListView
@@ -159,3 +159,37 @@ class BbDetailView(DetailView):
         context = super().get_context_data(**kwargs)
         context['rubrics'] = Rubric.objects.all()
         return context
+
+# ДЗ №26 контролер-функция, которая при успешной валидации выводит форму, при неуспешной - отображает ошибку
+def add_bb(request):
+    if request.method == 'POST':
+        form = BbForm(request.POST)
+
+        if not form.is_valid():
+            return render(
+                request,
+                'bboard/bb_form.html',
+                {
+                    'form': form,
+                    'rubrics': Rubric.objects.all()
+                }
+            )
+
+        bb = form.save()
+        return redirect(
+            reverse(
+                'bboard:by_rubric',
+                kwargs={'rubric_id': bb.rubric.pk}
+            )
+        )
+
+    else:
+        form = BbForm()
+        return render(
+            request,
+            'bboard/bb_form.html',
+            {
+                'form': form,
+                'rubrics': Rubric.objects.all()
+            }
+        )
