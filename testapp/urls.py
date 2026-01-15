@@ -3,8 +3,6 @@ from django.urls import path
 
 from testapp.views import get_comments, delete_sms
 
-# from testapp.views import
-
 app_name = 'testapp'
 
 urlpatterns = [
