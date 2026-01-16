@@ -5,7 +5,7 @@ from django.views.generic import CreateView, UpdateView, DeleteView
 from django.views.generic.list import ListView
 from django.views.generic.detail import DetailView
 
-from bboard.forms import BbForm
+from bboard.forms import BbForm, ImgForm
 from bboard.models import Bb, Rubric
 
 
@@ -193,3 +193,16 @@ def add_bb(request):
                 'rubrics': Rubric.objects.all()
             }
         )
+
+
+def add_img(request):
+    if request.method == 'POST':
+        form = ImgForm(request.POST, request.FILES)
+        if form.is_valid():
+            form.save()
+            return HttpResponseRedirect(reverse('bboard:index'))
+    else:
+        form = ImgForm()
+
+    context = {'form': form}
+    return render(request, 'bboard/add_img.html', context)
