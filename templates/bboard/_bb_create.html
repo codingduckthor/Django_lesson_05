@@ -1,4 +1,4 @@
-{% extends 'layout/base.html' %}
+{% extends 'layout/basic.html' %}
 
 {% block title %}Добавление объявления{% endblock %}
 
@@ -12,7 +12,7 @@
         <form method="post">
     {% endif %}
         {% csrf_token %}
-        {{ form.as_p }} <!--также можно отображать в виде as_div, as_ul, as_table и тд-->
+        {{ form.as_p }}
 
         <button type="submit">Добавить</button>
     </form>

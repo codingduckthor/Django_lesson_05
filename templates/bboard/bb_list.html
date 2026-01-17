@@ -1,4 +1,4 @@
-{% extends 'layout/base.html' %}
+{% extends 'layout/basic.html' %}
 
 {% block title %}{{ current_rubric.name }}{% endblock %}
 
@@ -9,14 +9,14 @@
     {% for bb in bbs %}
         <div>
             <h2>
-                №{{ forloop.counter }}.
+                {{ forloop.counter }}.
                 <a href="{% url 'bboard:detail' pk=bb.pk %}">{{ bb.title }}</a>
             </h2>
             <p>{{ bb.content }}</p>
             <p>{{ bb.published|date:"d.m.Y H:i:s" }}</p>
         </div>
     {% empty %}
-        <h1>Обьявлений нет</h1>
+        <h1>Объявлений нет</h1>
     {% endfor %}
 
 {% endblock %}

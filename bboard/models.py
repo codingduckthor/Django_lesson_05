@@ -1,37 +1,36 @@
-from datetime import datetime
-from os.path import splitext
-
-from django.core.exceptions import ValidationError
-from decimal import Decimal
-from django.db import models
-from django.db.models import Sum
 from django.core import validators
+from django.core.exceptions import ValidationError
+from django.db import models
 
+import os
+from datetime import datetime
+from django.core.exceptions import ValidationError
+
+def validate_even(value):
+    if value % 2 != 0:
+        raise ValidationError('Значение должно быть чётным')
+
+def validate_if_negative(value):
+    if value < 0:
+        raise ValidationError('Значение не может быть отрицательным')
 
 
 def get_timestamp_path(instance, filename):
-    return f'{datetime.now().timestamp()}{splitext(filename)[1]}'
-
-
+    ext = filename.split('.')[-1]
+    filename = f"{datetime.now().strftime('%Y%m%d%H%M%S')}.{ext}"
+    return os.path.join('images', filename)
 
 def get_min_length():
     min_length = 4
-    return min_length
+    # Вычисления
+    return
 
 def validate_even(val):
     if val % 2 != 0:
-        raise ValidationError('Number %(value) is uneven',
+        raise ValidationError('Число %(value)s нечётное',
                               code='odd',
-                              params={'value': val}
-        )
+                              params={'value': val})
 
-# Валидатор для отрицательных чисел в поле "цена"
-def validate_if_negative(value):
-    if value < Decimal('0'):
-        raise ValidationError(
-            'Price cannot be negative (your price: %(value)s)',
-            params={'value': value},
-        )
 
 class MinMaxValueValidator:
     def __init__(self, min_value, max_value):
@@ -41,11 +40,13 @@ class MinMaxValueValidator:
     def __call__(self, val):
         if val < self.min_value or val > self.max_value:
             raise ValidationError(
-                'Number must be in range from'
-                '%(min) to %(max)',
+                'Введённое число должно находиться в диапазоне'
+                'от %(min)s до %(max)s',
                 code='out_of_range',
                 params={'min': self.min_value, 'max': self.max_value},
             )
+
+
 
 class Rubric(models.Model):
     name = models.CharField(
@@ -55,120 +56,120 @@ class Rubric(models.Model):
     )
 
     def __str__(self):
-        return f'{self.name}'
-
-    #метод для вывода суммы товаров
-    def total_price(self):
-        return self.bb_set.aggregate(
-            total=Sum('price')
-        )['total'] or Decimal('0')
+        return self.name
 
     class Meta:
-        verbose_name='Рубрика',
-        verbose_name_plural='Рубрики',
-        ordering=('name',)
+        verbose_name = 'Рубрика'
+        verbose_name_plural = 'Рубрики'
+        ordering = ('name',)
+
 
 class Bb(models.Model):
-    KINDS=(
-        (None, 'Выберите тип публикуемого обьявления'),
-        ('b', 'Куплю'),
-        ('s', 'Продам'),
-        ('c', 'Обменяю'),
+    # KINDS = (
+    #     ('b', 'Куплю'),
+    #     ('s', 'Продам'),
+    #     ('c', 'Обменяю'),
+    # )
+
+    KINDS = (
+        ('Купля-продажа', (
+            ('b', 'Куплю'),
+            ('s', 'Продам'),
+        )),
+        ('Обмен', (
+            ('c', 'Обменяю'),
+        ))
     )
+
+    # KINDS = (
+    #     (None, 'Выберите тип публикуемого объявления'),
+    #     ('b', 'Куплю'),
+    #     ('s', 'Продам'),
+    #     ('c', 'Обменяю'),
+    # )
 
     kind = models.CharField(
         max_length=1,
         choices=KINDS,
         default='s',
-        verbose_name='Тип обьявления',
+        verbose_name='Тип объявления',
     )
 
     title = models.CharField(
         max_length=50,
-        verbose_name='Item',
-        validators=[validators.RegexValidator(regex=r'^.{4,}$',),
+        verbose_name='Товар',
+        validators=[
+            validators.RegexValidator(regex=r'^.{4,}$',),
+            # validators.MinLengthValidator(get_min_length),
         ],
-        error_messages={'invalid': 'Items name must be 4 symbols or more'}
+        error_messages={'invalid': 'Введите 4 или более символов'}
     )
+
     content = models.TextField(
         null=True,
         blank=True,
-        verbose_name='Description',
+        verbose_name='Описание',
     )
+
     price = models.DecimalField(
-        max_digits=10,
+        max_digits=13,
         decimal_places=2,
         null=True,
         blank=True,
-        verbose_name='Price',
-        validators=[validate_even, validate_if_negative],
-
+        verbose_name='Цена',
+        validators=[validate_even],
     )
+
     published = models.DateTimeField(
         auto_now_add=True,
         db_index=True,
-        verbose_name='Published',
+        verbose_name='Опубликовано',
     )
 
     rubric = models.ForeignKey(
+        # Rubric,
         'Rubric',
-        null=False,
-        blank=False,
+        # 'bboard.Rubric',
+        null=True,
         on_delete=models.PROTECT,
         verbose_name='Рубрика',
-        default=1
     )
 
-    # archive = models.FileField(upload_to=get_timestamp_path)
-
     def __str__(self):
-        return self.title
+        return f'Объявление: {self.title}'
 
-    #метод для вывода id и названия товара
-    def id_and_title(self):
-        return f'{self.id}: {self.title}'
+    # def save(self, *args, **kwargs):
+    #     if self.is_model_correct():
+    #         super().save(*args, **kwargs)
+    #
+    # def delete(self, *args, **kwargs):
+    #     if self.need_to_delete():
+    #         super().delete(*args, **kwargs)
 
-    id_and_title.short_description = 'ID и название'
-
+    # Функциональное поле
     def title_and_price(self):
-        return f'{self.title} — {self.price}'
+        if self.price:
+            return f'{self.title} ({self.price})'
+        return f'{self.title}'
 
     title_and_price.short_description = 'Название и цена'
-
-    def id_and_price(self):
-        return f'{self.id} — {self.price}'
-
-    id_and_price.short_description = 'ID и цена'
 
     def clean(self):
         errors = {}
         if not self.content:
             errors['content'] = ValidationError(
-                'Fill the Content field!'
+                'Укажите описание продаваемого товара'
             )
 
         if self.price and self.price < 0:
             errors['price'] = ValidationError(
-                'Price cannot be negative!'
+                'Укажите неотрицательное значение цены'
             )
 
         if errors:
-            return ValidationError(errors)
+            raise ValidationError(errors)
 
     class Meta:
-        verbose_name = 'Announcement'
-        verbose_name_plural = 'Announcements'
-        ordering = ('-published',)
-
-
-class Img(models.Model):
-    img = models.ImageField(
-        verbose_name='Изображение',
-        upload_to=get_timestamp_path,
-    )
-
-    desc = models.TextField(verbose_name='Описание')
-
-    class Meta:
-        verbose_name = 'Изображение'
-        verbose_name_plural = 'Изображения'
+        verbose_name = 'Объявление'
+        verbose_name_plural = 'Объявления'
+        ordering = ['-published']

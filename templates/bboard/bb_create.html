@@ -1,4 +1,4 @@
-{% extends 'layout/base.html' %}
+{% extends 'layout/basic.html' %}
 
 {% block title %}Добавление объявления{% endblock %}
 
@@ -11,7 +11,6 @@
     {% else %}
         <form method="post">
     {% endif %}
-
         {% csrf_token %}
 
         {% for hidden in form.hidden_fields %}
@@ -27,16 +26,14 @@
         {% endif %}
 
         {% for field in form.visible_fields %}
-            {% if fields.errors %}
+            {% if field.errors %}
             <ul>
                 {% for error in field.errors %}
-                    <li><em>{{ error|escape }}</em></li>
+                <li><em>{{ error|escape }}</em></li>
                 {% endfor %}
             </ul>
             {% endif %}
-
-            <p>{{ field.label_tag }} <br>{{ field }}<br>{{ field.help_text }}</p>
-
+            <p>{{ field.label_tag }}<br>{{ field }}<br>{{ field.help_text }}</p>
         {% endfor %}
 
         <button type="submit">Добавить</button>

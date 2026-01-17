@@ -1,43 +1,80 @@
+from django.contrib.auth import get_user, login, logout
+from django.contrib.auth.forms import AuthenticationForm
+from django.contrib.auth.decorators import login_required, permission_required
+from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
+from django.core.paginator import Paginator
 from django.http import HttpResponseRedirect
-from django.shortcuts import render, redirect
+from django.shortcuts import render, get_object_or_404, get_list_or_404, redirect
 from django.urls import reverse_lazy, reverse
-from django.views.generic import CreateView, UpdateView, DeleteView
+from django.views import View
+from django.views.decorators.http import require_GET, require_POST, require_safe, require_http_methods
+from django.views.generic import CreateView, FormView, UpdateView, DeleteView
 from django.views.generic.list import ListView
 from django.views.generic.detail import DetailView
+from django.views.generic.base import TemplateView
 
-from bboard.forms import BbForm, ImgForm
+from bboard.forms import BbForm
 from bboard.models import Bb, Rubric
 
 
+def user_login(request):
+    if request.method == "POST":
+        form = AuthenticationForm(request, data=request.POST)
+        if form.is_valid():
+            user = form.get_user()
+            login(request, user)
 
-class IndexView(ListView):
-    model = Bb
-    template_name = 'index.html'
-    context_object_name = 'bbs'
+            print("=== LOGIN ===")
+            print("User:", user.username)
+            print("Groups:", list(user.groups.values_list('name', flat=True)))
+            print("Is superuser:", user.is_superuser)
 
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context['rubrics'] = Rubric.objects.all()
-        return context
+            return redirect('/')
+    else:
+        form = AuthenticationForm()
+
+    return render(request, "login.html", {"form": form})
 
 
+def user_logout(request):
+    print("=== LOGOUT ===")
+    if request.user.is_authenticated:
+        print("User:", request.user.username)
 
-# import django.core.paginator import Paginator
-#
-# def index(request):
-#     rubrics = Rubric.objects.all()
-#     bbs = Bb.objects.all()
-#
-#     paginator = Paginator(bbs, 3)
-#     if 'page' in request.GET:
-#         page_num = request.GET['page']
-#     else:
-#         page_num = 1
-#
-#     page = paginator.get_page(page_num)
-#
-#     context = {'bbs': page.objects_list, 'page': page, 'rubrics': rubrics}
+    logout(request)
+    return redirect('/')
 
+
+def index(request):
+    if request.user.is_authenticated:
+        pass
+
+    current_user = get_user(request)
+    if current_user.is_authenticated:
+        pass
+
+    if request.user.has_perm('bboard.add_rubric'):
+        pass
+
+    if request.user.has_perms(('bboard.add_rubric',
+                               'bboard.change_rubric',
+                               'bboard.delete_rubric')):
+        pass
+
+    rubrics = Rubric.objects.all()
+    bbs = Bb.objects.all()
+
+    paginator = Paginator(bbs, 3)
+    if 'page' in request.GET:
+        page_num = request.GET['page']
+    else:
+        page_num = 1
+
+    page = paginator.get_page(page_num)
+
+    context = {'bbs': page.object_list, 'page': page, 'rubrics': rubrics}
+
+    return render(request, 'index.html', context)
 
 
 def by_rubric(request, rubric_id):
@@ -48,8 +85,9 @@ def by_rubric(request, rubric_id):
     return render(request, 'by_rubric.html', context)
 
 
-
-class BbCreateView(CreateView):
+class BbCreateView(LoginRequiredMixin, CreateView):
+# class BbCreateView(PermissionRequiredMixin, CreateView):
+#     permission_required = ('bboard.add_bb', 'bboard.change_bb', 'bboard.delete_bb')
     template_name = 'bboard/bb_create.html'
     form_class = BbForm
     initial = {'price': 0.0}
@@ -64,7 +102,6 @@ class BbCreateView(CreateView):
                        kwargs={'rubric_id': self.object.cleaned_data['rubric'].pk})
 
 
-
 class BbEditView(UpdateView):
     model = Bb
     form_class = BbForm
@@ -76,7 +113,9 @@ class BbEditView(UpdateView):
         return context
 
 
-
+# @login_required
+# @login_required(login_url='/accounts/login/')
+@permission_required('bboard.change_bb')
 def edit(request, pk):
     bb = Bb.objects.get(pk=pk)
     if request.method == 'POST':
@@ -85,7 +124,7 @@ def edit(request, pk):
             if bbf.has_changed():
                 bbf.save()
             return HttpResponseRedirect(reverse('bboard:by_rubric',
-                                                kwargs={'rubric_id': bbf.cleaned_data['rubric'].pk}))
+                       kwargs={'rubric_id': bbf.cleaned_data['rubric'].pk}))
         else:
             context = {'form': bbf}
             return render(request, 'bboard/bb_form.html', context)
@@ -93,7 +132,6 @@ def edit(request, pk):
         bbf = BbForm(instance=bb)
         context = {'form': bbf}
         return render(request, 'bboard/bb_form.html', context)
-
 
 
 class BbDeleteView(DeleteView):
@@ -104,7 +142,6 @@ class BbDeleteView(DeleteView):
         context = super().get_context_data(**kwargs)
         context['rubrics'] = Rubric.objects.all()
         return context
-
 
 
 class BbRubricBbsView(ListView):
@@ -121,7 +158,6 @@ class BbRubricBbsView(ListView):
         return context
 
 
-
 class BbDetailView(DetailView):
     model = Bb
     # template_name = 'bb_detail.html'
@@ -132,77 +168,36 @@ class BbDetailView(DetailView):
         return context
 
 
-
-class BbAddView(CreateView):
-    form_class = BbForm
-    template_name = 'add.html'
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context['rubrics'] = Rubric.objects.all()
-        return context
-
-    def get_success_url(self):
-        return reverse(
-            'bboard:by_rubric',
-            kwargs={'rubric_id': self.object.rubric.pk}
-        )
+def add(request):
+    bbf = BbForm()
+    context = {'form': bbf}
+    return render(request, 'add.html', context)
 
 
+# @require_GET
+# @require_POST
+# @require_safe
+@require_http_methods(['GET', 'POST'])
+def add_and_save(request):
+    rubrics = get_list_or_404(Rubric)
 
-class BbDetailView(DetailView):
-    model = Bb
-    template_name = 'bb_detail.html'
-    context_object_name = 'bb'
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context['rubrics'] = Rubric.objects.all()
-        return context
-
-# ДЗ №26 контролер-функция, которая при успешной валидации выводит форму, при неуспешной - отображает ошибку
-def add_bb(request):
     if request.method == 'POST':
-        form = BbForm(request.POST)
-
-        if not form.is_valid():
-            return render(
-                request,
-                'bboard/bb_form.html',
-                {
-                    'form': form,
-                    'rubrics': Rubric.objects.all()
-                }
-            )
-
-        bb = form.save()
-        return redirect(
-            reverse(
-                'bboard:by_rubric',
-                kwargs={'rubric_id': bb.rubric.pk}
-            )
-        )
-
+        bbf = BbForm(request.POST)
+        if bbf.is_valid():
+            bbf.save()
+            return HttpResponseRedirect(
+                reverse('bboard:by_rubric',
+                        kwargs={'rubric_id': bbf.cleaned_data['rubric'].pk}))
+        else:
+            context = {'form': bbf, 'rubrics': rubrics}
+            return render(request, 'add.html', context)
     else:
-        form = BbForm()
-        return render(
-            request,
-            'bboard/bb_form.html',
-            {
-                'form': form,
-                'rubrics': Rubric.objects.all()
-            }
-        )
+        bbf = BbForm()
+        context = {'form': bbf, 'rubrics': rubrics}
+        return render(request, 'add.html', context)
 
 
-def add_img(request):
-    if request.method == 'POST':
-        form = ImgForm(request.POST, request.FILES)
-        if form.is_valid():
-            form.save()
-            return HttpResponseRedirect(reverse('bboard:index'))
-    else:
-        form = ImgForm()
-
-    context = {'form': form}
-    return render(request, 'bboard/add_img.html', context)
+def bb_detail(request, bb_id):
+    bb = get_object_or_404(Bb, pk=bb_id)
+    context = {'bb': bb}
+    return render(request, 'bb_detail.html', context)
