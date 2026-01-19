@@ -3,7 +3,7 @@ from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.decorators import login_required, permission_required
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.core.paginator import Paginator
-from django.http import HttpResponseRedirect
+from django.http import HttpResponseRedirect, JsonResponse
 from django.shortcuts import render, get_object_or_404, get_list_or_404, redirect
 from django.urls import reverse_lazy, reverse
 from django.views import View
@@ -12,9 +12,12 @@ from django.views.generic import CreateView, FormView, UpdateView, DeleteView
 from django.views.generic.list import ListView
 from django.views.generic.detail import DetailView
 from django.views.generic.base import TemplateView
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
 
 from bboard.forms import BbForm
 from bboard.models import Bb, Rubric
+from bboard.serializers import RubricSerializer
 
 
 def user_login(request):
@@ -201,3 +204,19 @@ def bb_detail(request, bb_id):
     bb = get_object_or_404(Bb, pk=bb_id)
     context = {'bb': bb}
     return render(request, 'bb_detail.html', context)
+
+
+@api_view(['GET'])
+def api_rubrics(request):
+    # if request.method == 'GET':
+    rubrics = Rubric.objects.all()
+    serializer = RubricSerializer(rubrics, many=True)
+    # return JsonResponse(serializer.data, safe=False)
+    return Response(serializer.data)
+
+
+@api_view(['GET'])
+def api_rubric_detail(request, pk):
+    rubric = Rubric.objects.get(pk=pk)
+    serializer = RubricSerializer(rubric)
+    return Response(serializer.data)
