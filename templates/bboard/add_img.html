@@ -1,0 +1,28 @@
+{% extends 'layout/basic.html' %}
+
+{% block title %}Добавление изображения{% endblock %}
+
+{% block content %}
+
+<h1>Добавление изображения</h1>
+
+<form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Добавить изображение</button>
+</form>
+
+<hr>
+
+<h2>Загруженные изображения</h2>
+
+{% for img in imgs %}
+    <div>
+        <img src="{{ img.img.url }}" style="max-width:300px">
+        <p>{{ img.desc }}</p>
+    </div>
+{% empty %}
+    <p>Изображений пока нет</p>
+{% endfor %}
+
+{% endblock %}
